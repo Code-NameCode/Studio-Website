@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Goodstuff-Studio - Interactive Workspace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#09090b',
+              sidebar: '#0d0d0f',
+              panel: '#121215',
+              card: '#16161a',
+              border: '#222227',
+              borderHover: '#32323a',
+              emerald: '#10b981',
+              emeraldDark: '#064e3b',
+              emeraldGlow: 'rgba(16, 185, 129, 0.25)',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #050507;
+      color: #f4f4f5;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .sm\:p-6 {
+        padding: 0;
+      }
+    }
+    .p-3\.5 {
+      padding: 0;
+    }
+
+    /* Custom Scrollbar matching desktop app */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    /* Emerald Glow Prompt Box */
+    .prompt-box-glow {
+      box-shadow: 0 0 0 1px #10b981, 0 0 28px rgba(16, 185, 129, 0.22);
+    }
+    .prompt-box-default {
+      box-shadow: 0 0 0 1px #222227;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .prompt-box-default:focus-within {
+      box-shadow: 0 0 0 1px #10b981, 0 0 28px rgba(16, 185, 129, 0.22);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/30 selection:text-emerald-200 min-h-screen m-0 p-0">
+
+  <section class="w-full h-screen m-0 p-0">
+    <!-- Interactive Desktop App Window Replica -->
+    <div id="app-window" class="rounded-2xl border border-zinc-800 bg-[#09090b] shadow-2xl shadow-black/90 overflow-hidden flex flex-col h-screen w-full m-0 p-0">
+      
+      <!-- Windows Title Bar -->
+      <div class="h-9 bg-[#09090b] border-b border-zinc-900 px-3 flex items-center justify-between select-none shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" class="shrink-0 size-4"><path d="M8 11h14a6 6 0 0 1 0 12H14a4 4 0 0 0 0 8h14" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"></path><circle cx="8" cy="11" r="2.5" fill="#10b981"></circle><circle cx="28" cy="31" r="2.5" fill="#10b981"></circle></svg>
+          <span class="text-xs font-medium text-zinc-300 truncate">Goodstuff-Studio</span>
+        </div>
+
+        <!-- Window Controls -->
+        <div class="flex items-center gap-3 sm:gap-4 text-zinc-400 shrink-0">
+          <button onclick="showToast('Window minimized to tray')" class="hover:text-white p-1" title="Minimize">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 12h14"></path></svg>
+          </button>
+          <button onclick="toggleFullscreenMock()" class="hover:text-white p-1" title="Maximize">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"></rect></svg>
+          </button>
+          <button onclick="showToast('Goodstuff-Studio is running in interactive demo mode')" class="hover:text-red-400 p-1" title="Close">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Main App Workspace Flex Container -->
+      <div class="relative flex-1 flex flex-row min-h-0 overflow-hidden">
+
+        <!-- Mobile Backdrop when Sidebar is Expanded on Small Screens -->
+        <div id="sidebar-backdrop" onclick="setSidebarCollapsed(true)" class="hidden fixed inset-0 bg-black/60 backdrop-blur-[1px] z-20 lg:hidden"></div>
+
+        <!-- 1. LEFT SIDEBAR (Collapsible on all screens; overlays on small screens when opened) -->
+        <aside id="left-sidebar" class="w-64 bg-[#0d0d0f] border-r border-zinc-900 flex flex-col justify-between shrink-0 transition-all duration-200 z-30">
+          <!-- Expanded Sidebar Content -->
+          <div id="sidebar-expanded" class="flex flex-col h-full p-2.5 overflow-y-auto">
+            <!-- Top Studio Brand Pill + Collapse Toggle -->
+            <div class="flex items-center gap-1.5 mb-2.5">
+              <div class="flex-1 flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#141417] border border-zinc-800/90 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
+                  <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" class="shrink-0 size-4"><path d="M8 11h14a6 6 0 0 1 0 12H14a4 4 0 0 0 0 8h14" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"></path><circle cx="8" cy="11" r="2.5" fill="#10b981"></circle><circle cx="28" cy="31" r="2.5" fill="#10b981"></circle></svg>
+                  <span class="text-xs font-semibold text-zinc-100 truncate">Goodstuff-Studio</span>
+                </div>
+                <button onclick="resetChat()" class="text-zinc-400 hover:text-white text-sm leading-none shrink-0" title="New workspace">+</button>
+              </div>
+              <button onclick="toggleSidebar()" class="p-2 rounded-lg hover:bg-zinc-800/70 text-zinc-400 hover:text-zinc-200 border border-transparent hover:border-zinc-800 shrink-0" title="Collapse sidebar">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg>
+              </button>
+            </div>
+
+            <!-- Search Chats Input -->
+            <div class="relative mb-2.5">
+              <svg class="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+              <input id="chat-search" oninput="filterChats(this.value)" type="text" placeholder="Search chats..." class="w-full bg-[#141417] border border-zinc-800/80 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60">
+            </div>
+
+            <!-- Primary Nav Items -->
+            <nav class="space-y-0.5 text-xs">
+              <button onclick="resetChat(); autoCloseMobileSidebar();" id="nav-new-chat" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg font-medium transition-colors text-emerald-400 bg-emerald-500/10">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                <span>New chat</span>
+              </button>
+
+              <button onclick="showToast('Inbox: 0 unread agent notifications')" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-colors">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
+                <span>Inbox</span>
+              </button>
+
+              <button onclick="switchCenterMode('dashboard'); autoCloseMobileSidebar();" id="nav-projects" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-colors">
+                <span class="flex items-center gap-2.5">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                  <span>Projects</span>
+                </span>
+                <span class="text-[10px] text-zinc-500">•••</span>
+              </button>
+
+              <button onclick="showToast('0 active scheduled tasks')" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-colors">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <span>Tasks</span>
+              </button>
+
+              <button onclick="showToast('Calendar view: No scheduled runs today')" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-colors">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+                <span>Calendar</span>
+              </button>
+
+              <button onclick="showToast('Agents: Pi Agent active &amp; ready')" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-colors">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4M8 16h.01M16 16h.01"></path></svg>
+                <span>Agents</span>
+              </button>
+
+              <div class="px-2.5 py-1.5 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase flex items-center gap-1">
+                <span>› MORE (7)</span>
+              </div>
+            </nav>
+
+            <!-- Project & Tag Filter Row -->
+            <div class="flex items-center gap-1.5 mt-1 mb-3">
+              <select id="sidebar-project-filter" onchange="filterByProject(this.value)" class="flex-1 min-w-0 bg-[#141417] border border-emerald-500/40 rounded-md px-2 py-1 text-[11px] text-zinc-200 focus:outline-none">
+                <option value="Project Vault">Project Vault</option>
+                <option value="All projects">All projects</option>
+                <option value="Goodstuff Designs">Goodstuff Designs</option>
+              </select>
+              <select class="bg-[#141417] border border-zinc-800 rounded-md px-2 py-1 text-[11px] text-zinc-400 focus:outline-none">
+                <option>All tags</option>
+                <option>frontend</option>
+                <option>scripts</option>
+              </select>
+            </div>
+
+            <!-- Chat History List -->
+            <div id="chat-history-list" class="flex-1 overflow-y-auto space-y-3 pr-1">
+              <div>
+                <div class="px-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase mb-1">TODAY <span class="text-zinc-600">1</span></div>
+                <button onclick="switchCenterMode('chat'); autoCloseMobileSidebar();" class="chat-item w-full flex items-center justify-between px-2 py-1.5 rounded-lg bg-[#18181c] border border-zinc-800/80 text-xs text-zinc-100">
+                  <span class="flex items-center gap-2 truncate">
+                    <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
+                    <span class="truncate">New chat</span>
+                  </span>
+                  <svg class="w-3 h-3 text-zinc-500 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                </button>
+              </div>
+
+              <div>
+                <div class="px-2 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase mb-1">EARLIER <span class="text-zinc-600">14</span></div>
+                <div class="space-y-0.5 text-xs text-zinc-400">
+                  <button onclick="loadSampleThread('Setting Goodstuff Designs Cover Image'); autoCloseMobileSidebar();" class="chat-item w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-900 hover:text-zinc-200 text-left">
+                    <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
+                    <span class="truncate">Setting Goodstuff Designs Cover...</span>
+                  </button>
+                  <button onclick="loadSampleThread('The Project Vault Build Overview'); autoCloseMobileSidebar();" class="chat-item w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-900 hover:text-zinc-200 text-left">
+                    <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
+                    <span class="truncate">The Project Vault Build Overview</span>
+                  </button>
+                  <button onclick="loadSampleThread('Styled README for Fun Website'); autoCloseMobileSidebar();" class="chat-item w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-900 hover:text-zinc-200 text-left">
+                    <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
+                    <span class="truncate">Styled README for Fun Website</span>
+                  </button>
+                  <button onclick="loadSampleThread('Umbra Website Redesign Request'); autoCloseMobileSidebar();" class="chat-item w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-900 hover:text-zinc-200 text-left">
+                    <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
+                    <span class="truncate">Umbra Website Redesign Request</span>
+                  </button>
+                  <button onclick="loadSampleThread('Scandinavian Minimalist Layout'); autoCloseMobileSidebar();" class="chat-item w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-900 hover:text-zinc-200 text-left">
+                    <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
+                    <span class="truncate">Scandinavian Minimalist Layout</span>
+                  </button>
+                  <button onclick="loadSampleThread('Building Interactive Vault Index'); autoCloseMobileSidebar();" class="chat-item w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-900 hover:text-zinc-200 text-left">
+                    <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
+                    <span class="truncate">Building Interactive Vault Index</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sidebar Bottom Settings & Status -->
+            <div class="pt-2 mt-2 border-t border-zinc-900">
+              <button onclick="showToast('Settings: Connected to GLM-5.3-Flash &amp; Pi Runtime')" class="w-full flex items-center justify-center gap-2 py-1.5 rounded-lg hover:bg-zinc-900 text-xs text-zinc-300 transition-colors">
+                <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                <span>Settings</span>
+              </button>
+              <div class="text-center text-[10px] text-zinc-500 mt-1">0 active tasks · 10 projects</div>
+            </div>
+          </div>
+
+          <!-- Collapsed Slim Sidebar Rail (Desktop only; completely hidden on small screens so Center Pane takes 100%) -->
+          <div id="sidebar-collapsed" class="hidden flex-col items-center py-3 gap-4 h-full">
+            <button onclick="toggleSidebar()" class="p-2 rounded-lg text-emerald-400 hover:bg-zinc-900 shrink-0" title="Expand Goodstuff-Studio">
+              <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" class="shrink-0 size-5"><path d="M8 11h14a6 6 0 0 1 0 12H14a4 4 0 0 0 0 8h14" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"></path><circle cx="8" cy="11" r="2.5" fill="#10b981"></circle><circle cx="28" cy="31" r="2.5" fill="#10b981"></circle></svg>
+            </button>
+            <button onclick="toggleSidebar()" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 shrink-0" title="Expand Sidebar">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg>
+            </button>
+            <button onclick="toggleSidebar()" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 shrink-0" title="Search">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            </button>
+            <button onclick="showToast('Tasks')" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 shrink-0" title="Tasks">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </button>
+            <button onclick="switchCenterMode('dashboard')" class="p-2 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-900 shrink-0" title="Projects">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+            </button>
+          </div>
+        </aside>
+
+        <!-- 2. CENTER WORKSPACE PANE (Always visible; occupies 100% width when sidebars are collapsed on small screens) -->
+        <main id="center-workspace" class="flex-1 flex flex-col bg-[#09090b] min-w-0 min-h-0 overflow-hidden">
+          
+          <!-- Center Sub-Header -->
+          <div class="min-h-[44px] px-3 sm:px-4 py-1.5 border-b border-zinc-900 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+              <!-- Sidebar Toggle Button inside Center Header (Always accessible on small screens & when collapsed) -->
+              <button id="center-sidebar-toggle" onclick="toggleSidebar()" class="p-1.5 rounded-lg hover:bg-zinc-900 text-zinc-400 hover:text-zinc-200 shrink-0" title="Toggle Left Sidebar">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg>
+              </button>
+              <span id="center-header-title" class="text-xs font-semibold text-zinc-100 truncate">New chat</span>
+              <button onclick="showToast('Temporary chat mode toggled')" class="text-zinc-500 hover:text-zinc-300 shrink-0 hidden xs:inline-flex" title="Temporary chat">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2"></circle><path d="M12 7v5l3 2"></path></svg>
+              </button>
+              <button onclick="showToast('Context prompt rules active')" class="text-zinc-500 hover:text-zinc-300 shrink-0 hidden sm:inline-flex" title="System instructions">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6M8 13h8M8 17h6"></path></svg>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 text-zinc-400 shrink-0">
+              <button onclick="showToast('Voice dictation ready')" class="p-1.5 rounded-lg hover:bg-zinc-900 hover:text-zinc-200" title="Voice Input">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"></path></svg>
+              </button>
+              <button onclick="showToast('Dark theme active')" class="hidden sm:inline-flex p-1.5 rounded-lg hover:bg-zinc-900 hover:text-zinc-200" title="Theme">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+              </button>
+              <button onclick="toggleRightPanel()" class="p-1.5 rounded-lg hover:bg-zinc-900 hover:text-zinc-200" title="Toggle Right Workspace Panel">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M15 4v16"></path></svg>
+              </button>
+              <button onclick="showToast('Command Palette (⌘K)')" class="hidden sm:inline-flex px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[11px] font-mono text-zinc-400 hover:text-white whitespace-nowrap">
+                ⌘ K
+              </button>
+            </div>
+          </div>
+
+          <!-- VIEW A: NEW CHAT VIEW -->
+          <div id="center-chat-view" class="flex-1 flex flex-col justify-between overflow-y-auto min-h-0 p-2 sm:p-0">
+            
+            <!-- Empty State Hero OR Active Chat Messages -->
+            <div id="chat-empty-state" class="my-auto max-w-2xl w-full mx-auto py-2 sm:py-4">
+              <div class="flex items-center gap-2.5 mb-2">
+                <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" class="shrink-0 size-6"><path d="M8 11h14a6 6 0 0 1 0 12H14a4 4 0 0 0 0 8h14" stroke="#10b981" stroke-width="2.5" stroke-linecap="round"></path><circle cx="8" cy="11" r="2.5" fill="#10b981"></circle><circle cx="28" cy="31" r="2.5" fill="#10b981"></circle></svg>
+                <h2 class="text-xl sm:text-2xl font-bold text-white tracking-tight">What are we building?</h2>
+              </div>
+              <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed mb-6">
+                Streaming chat with any connected model, a live project preview, project files, a file workspace per project, and scheduled tasks that run while the app is open.
+              </p>
+
+              <!-- QUICK ACTIONS -->
+              <div class="mb-5">
+                <div class="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase mb-2.5">QUICK ACTIONS</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button onclick="populatePrompt('Refactor a messy file in Project Vault while keeping identical behavior and clearer module boundaries.')" class="group text-left p-3.5 rounded-xl bg-[#111114] hover:bg-[#16161b] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-zinc-100 group-hover:text-emerald-400">
+                      <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+                      <span>Refactor a messy file</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500 mt-1 pl-5">Same behavior, clearer shape</div>
+                  </button>
+
+                  <button onclick="populatePrompt('Review this folder and summarize the architecture, entry points, and scripts.')" class="group text-left p-3.5 rounded-xl bg-[#111114] hover:bg-[#16161b] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-zinc-100 group-hover:text-emerald-400">
+                      <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                      <span>Review this folder</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500 mt-1 pl-5">Read the project and summarise it</div>
+                  </button>
+
+                  <button onclick="populatePrompt('Draft a concise client update email summarizing our latest Project Vault deployment.')" class="group text-left p-3.5 rounded-xl bg-[#111114] hover:bg-[#16161b] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-zinc-100 group-hover:text-emerald-400">
+                      <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>
+                      <span>Draft an email</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500 mt-1 pl-5">Professional, ready to send</div>
+                  </button>
+
+                  <button onclick="populatePrompt('Debug an error in index.html and trace the root cause across assets/app.js.')" class="group text-left p-3.5 rounded-xl bg-[#111114] hover:bg-[#16161b] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-zinc-100 group-hover:text-emerald-400">
+                      <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="8" y="6" width="8" height="14" rx="4"></rect><path d="m19 7-3 2M5 7l3 2M19 19l-3-2M5 19l3-2M20 13h-4M4 13h4"></path></svg>
+                      <span>Debug an error</span>
+                    </div>
+                    <div class="text-[11px] text-zinc-500 mt-1 pl-5">Find the root cause and fix</div>
+                  </button>
+                </div>
+                <div class="text-[11px] text-zinc-500 mt-2">Picks a starting prompt - edit it before you send.</div>
+              </div>
+
+              <!-- CREATE PILLS -->
+              <div>
+                <div class="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase mb-2">CREATE</div>
+                <div class="flex flex-wrap gap-2">
+                  <button onclick="showToast('Task Scheduler opened')" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111114] hover:bg-[#18181d] border border-zinc-800 text-xs text-zinc-200 transition-colors">
+                    <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+                    <span>Schedule a task</span>
+                  </button>
+                  <button onclick="showToast('Agent Builder opened')" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111114] hover:bg-[#18181d] border border-zinc-800 text-xs text-zinc-200 transition-colors">
+                    <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path></svg>
+                    <span>Create an agent</span>
+                  </button>
+                  <button onclick="switchCenterMode('dashboard')" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111114] hover:bg-[#18181d] border border-zinc-800 text-xs text-zinc-200 transition-colors">
+                    <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path><path d="M12 11v6M9 14h6"></path></svg>
+                    <span>New project</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active Live Conversation Container -->
+            <div id="chat-messages-container" class="hidden flex-1 max-w-2xl w-full mx-auto space-y-4 py-4 overflow-y-auto">
+              <!-- Dynamically populated -->
+            </div>
+
+            <!-- Bottom Prompt Composer Box -->
+            <div class="max-w-2xl w-full mx-auto pt-2 shrink-0">
+              <div id="prompt-composer" class="rounded-2xl bg-[#131316] p-3 prompt-box-glow">
+                <!-- Project Context Selector -->
+                <div class="flex items-center justify-between mb-2">
+                  <button onclick="switchCenterMode('dashboard')" class="inline-flex items-center gap-1.5 text-xs text-zinc-300 hover:text-emerald-400 transition-colors">
+                    <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+                    <span id="composer-project-name" class="font-medium">Project Vault</span>
+                    <span class="text-zinc-500 text-[10px]">⌄</span>
+                  </button>
+                  <button id="clear-chat-btn" onclick="resetChat()" class="hidden text-[11px] text-zinc-500 hover:text-zinc-300">Clear chat</button>
+                </div>
+
+                <!-- Textarea -->
+                <textarea id="prompt-input" rows="2" onkeydown="handlePromptKey(event)" placeholder="Ask anything...  / for skills, @ for files" class="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 resize-none focus:outline-none leading-relaxed"></textarea>
+
+                <!-- Bottom Controls Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-2 pt-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="showToast('Attach file from Project Vault')" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors" title="Attach file">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                    </button>
+
+                    <!-- Model Selector Pill -->
+                    <select id="model-select" class="hidden sm:block bg-[#1b1b20] hover:bg-[#222228] border border-zinc-800 rounded-lg px-2.5 py-1 text-xs font-medium text-zinc-200 focus:outline-none cursor-pointer">
+                      <option value="GLM-5.3-Flash">⚙ GLM-5.3-Flash</option>
+                      <option value="Claude-3.7-Sonnet">✦ Claude-3.7-Sonnet</option>
+                      <option value="Gemini-3-Flash">◈ Gemini-3-Flash</option>
+                    </select>
+
+                    <!-- Pi Runtime Pill -->
+                    <button onclick="showToast('Pi Local Agent Runtime connected')" class="inline-flex items-center gap-1.5 bg-[#1b1b20] hover:bg-[#222228] border border-zinc-800 rounded-lg px-2.5 py-1 text-xs font-medium text-sky-400">
+                      <span class="px-1 rounded bg-sky-500/20 text-[10px] font-bold">Pi</span>
+                      <span class="text-zinc-200">Pi</span>
+                      <span class="text-zinc-500 text-[10px]">⌄</span>
+                    </button>
+
+                    <!-- Reasoning Toggle Pill -->
+                    <button id="reasoning-toggle" onclick="toggleReasoning()" class="hidden sm:inline-flex items-center gap-1 bg-[#1b1b20] hover:bg-[#222228] border border-zinc-800 rounded-lg px-2.5 py-1 text-xs text-zinc-400">
+                      <span>🧠</span>
+                      <span id="reasoning-label">Off</span>
+                      <span class="text-zinc-500 text-[10px]">⌄</span>
+                    </button>
+                  </div>
+
+                  <!-- Web Search & Send Button -->
+                  <div class="flex items-center gap-2 ml-auto">
+                    <button id="web-toggle" onclick="toggleWebSearch()" class="w-8 h-8 rounded-full flex items-center justify-center bg-[#1b1b20] text-zinc-400 hover:text-emerald-400 border border-zinc-800 transition-colors" title="Toggle Web Search">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                    </button>
+                    <button onclick="sendMessage()" class="w-8 h-8 rounded-full flex items-center justify-center bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold transition-all shadow-md shadow-emerald-500/20" title="Send message">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M5 12l7-7 7 7"></path></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="text-center text-[11px] text-zinc-500 mt-2">
+                Goodstuff-Studio can make mistakes - check anything important.
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW B: PROJECT DASHBOARD VIEW -->
+          <div id="center-dashboard-view" class="flex-1 p-4 sm:p-6 overflow-y-auto space-y-6 hidden min-h-0">
+            <!-- Dashboard Top Header -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <button onclick="switchCenterMode('chat')" class="p-1.5 rounded-lg hover:bg-zinc-900 text-zinc-400 hover:text-white" title="Back to chat">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
+                </button>
+                <div class="w-7 h-7 rounded-full bg-orange-500 text-white font-bold text-xs flex items-center justify-center">P</div>
+                <h2 class="text-base font-bold text-white">Project Vault</h2>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="switchCenterMode('chat')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs transition-colors">
+                  <span>💬 New chat</span>
+                </button>
+                <button onclick="setRightTab('files')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#141417] hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-200">
+                  <span>📁 Files</span>
+                </button>
+                <button onclick="setRightTab('preview')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#141417] hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-200">
+                  <span>🖥 Preview</span>
+                </button>
+                <button onclick="showToast('Project Vault settings')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#141417] hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-200">
+                  <span>⚙ Settings</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4 KPI Stat Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3.5 rounded-xl bg-[#111114] border border-zinc-800/90 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-sm shrink-0">💬</div>
+                <div>
+                  <div class="text-lg font-bold text-white leading-tight">15</div>
+                  <div class="text-[11px] text-zinc-500">Chats</div>
+                </div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[#111114] border border-zinc-800/90 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-sm shrink-0">📄</div>
+                <div>
+                  <div class="text-lg font-bold text-white leading-tight">102</div>
+                  <div class="text-[11px] text-zinc-500">Files</div>
+                </div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[#111114] border border-zinc-800/90 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-sm shrink-0">🧠</div>
+                <div>
+                  <div id="memory-count" class="text-lg font-bold text-white leading-tight">12</div>
+                  <div class="text-[11px] text-zinc-500">Memories</div>
+                </div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-[#111114] border border-zinc-800/90 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-sm shrink-0">⏱</div>
+                <div>
+                  <div class="text-lg font-bold text-white leading-tight">0</div>
+                  <div class="text-[11px] text-zinc-500">Tasks</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Chats & Recent Files Two-Column Split -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <div class="flex items-center justify-between text-xs mb-2.5">
+                  <span class="font-semibold text-zinc-200">Recent chats</span>
+                  <span class="text-zinc-500 text-[11px]">15 total</span>
+                </div>
+                <div class="space-y-1 text-xs">
+                  <div onclick="switchCenterMode('chat')" class="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-900 cursor-pointer text-zinc-300">
+                    <span class="truncate">💬 New chat</span>
+                    <span class="text-zinc-500 text-[11px] shrink-0 ml-2">8m ago</span>
+                  </div>
+                  <div onclick="loadSampleThread('Setting Goodstuff Designs Cover Image')" class="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-900 cursor-pointer text-zinc-300">
+                    <span class="truncate">💬 Setting Goodstuff Designs Cover Image</span>
+                    <span class="text-zinc-500 text-[11px] shrink-0 ml-2">11/22/2026</span>
+                  </div>
+                  <div onclick="loadSampleThread('The Project Vault Build Overview')" class="flex items-center justify-between px-2.5 py-2 rounded-lg bg-[#16161b] border border-zinc-800 cursor-pointer text-white">
+                    <span class="truncate">💬 The Project Vault Build Overview</span>
+                    <span class="text-zinc-400 text-[11px] shrink-0 ml-2">11/21/2026 →</span>
+                  </div>
+                  <div onclick="loadSampleThread('Styled README for Fun Website')" class="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-900 cursor-pointer text-zinc-300">
+                    <span class="truncate">💬 Styled README for Fun Website</span>
+                    <span class="text-zinc-500 text-[11px] shrink-0 ml-2">11/21/2026</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-xs mb-2.5">
+                  <span class="font-semibold text-zinc-200">Recent files</span>
+                  <span class="text-zinc-500 text-[11px]">newest first</span>
+                </div>
+                <div class="space-y-1 text-xs font-mono">
+                  <div onclick="setRightTab('files')" class="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-900 cursor-pointer text-sky-400">
+                    <span class="truncate">&gt;_ tools/verify.ps1</span>
+                    <span class="text-zinc-500 font-sans text-[11px] shrink-0 ml-2">2h ago</span>
+                  </div>
+                  <div onclick="setRightTab('files')" class="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-900 cursor-pointer text-sky-400">
+                    <span class="truncate">&gt;_ tools/titles.ps1</span>
+                    <span class="text-zinc-500 font-sans text-[11px] shrink-0 ml-2">2h ago</span>
+                  </div>
+                  <div onclick="setRightTab('files')" class="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-900 cursor-pointer text-sky-400">
+                    <span class="truncate">&gt;_ tools/make-cover.ps1</span>
+                    <span class="text-zinc-500 font-sans text-[11px] shrink-0 ml-2">2h ago</span>
+                  </div>
+                  <div onclick="setRightTab('files')" class="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-900 cursor-pointer text-sky-400">
+                    <span class="truncate">&gt;_ tools/imgsize.ps1</span>
+                    <span class="text-zinc-500 font-sans text-[11px] shrink-0 ml-2">2h ago</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Project Memory Section -->
+            <div class="pt-2 border-t border-zinc-900">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <h3 class="text-xs font-semibold text-zinc-200">Project memory</h3>
+                <span class="text-[11px] text-zinc-500">injected into every chat for this project</span>
+              </div>
+              <p class="text-[11px] text-zinc-500 mb-3">
+                Durable facts the assistant always knows - decisions, preferences, conventions. You can add them here, and agents save them automatically during chats.
+              </p>
+
+              <!-- Add Memory Input -->
+              <div class="flex gap-2 mb-3">
+                <input id="new-memory-input" type="text" placeholder="e.g. Deploy target is Fly.io; the user prefers TypeScript everywhere." class="flex-1 min-w-0 bg-[#121215] border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-emerald-500/60">
+                <button onclick="addProjectMemory()" class="px-3.5 py-2 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 text-emerald-400 border border-emerald-500/30 text-xs font-medium transition-colors shrink-0">
+                  + Add
+                </button>
+              </div>
+
+              <!-- Memory Cards List -->
+              <div id="memory-list" class="space-y-2">
+                <div class="p-3 rounded-xl bg-[#111114] border border-zinc-800/90 text-xs text-zinc-300 leading-relaxed">
+                  Do NOT push to GitHub (Code-NameCode/Project-Vault) without an explicit per-action instruction. Make changes locally only; the user reviews, commits and pushes themselves.
+                  <div class="text-[10px] text-zinc-500 mt-1.5">saved by Pi · 11/22/2026</div>
+                </div>
+                <div class="p-3 rounded-xl bg-[#111114] border border-zinc-800/90 text-xs text-zinc-300 leading-relaxed">
+                  tools/ folder (PowerShell .ps1 utilities, Windows-only, run by the maintainer from repo root, never shipped to the website): health checks (verify.ps1, check-files.ps1).
+                  <div class="text-[10px] text-zinc-500 mt-1.5">saved by Pi · 11/21/2026</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        <!-- 3. VERTICAL TOOL DOCK RAIL (Closed/Hidden by default) -->
+        <div id="vertical-tool-dock" class="hidden flex-col items-center py-3 px-1.5 gap-3 bg-[#0b0b0d] border-l border-r border-zinc-900 shrink-0">
+          <button onclick="setRightTab('files')" id="dock-files" class="dock-icon p-2 rounded-lg hover:text-emerald-400 hover:bg-zinc-900 transition-colors text-zinc-400" title="Files (F)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+          </button>
+          <button onclick="setRightTab('browser')" id="dock-browser" class="dock-icon p-2 rounded-lg hover:text-emerald-400 hover:bg-zinc-900 transition-colors text-zinc-400" title="Browser (B)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+          </button>
+          <button onclick="setRightTab('preview')" id="dock-preview" class="dock-icon p-2 rounded-lg hover:text-emerald-400 hover:bg-zinc-900 transition-colors text-zinc-400" title="Preview (P)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"></rect><path d="M8 21h8M12 17v4"></path><polygon points="10 8 15 10.5 10 13 10 8"></polygon></svg>
+          </button>
+          <button onclick="setRightTab('views')" id="dock-views" class="dock-icon p-2 rounded-lg transition-colors text-emerald-400 bg-emerald-500/10" title="Open a view (+)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+          </button>
+          <button onclick="showToast('Terminal panel ready')" class="dock-icon p-2 rounded-lg text-zinc-400 hover:text-emerald-400 hover:bg-zinc-900 transition-colors" title="Terminal (T)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+          </button>
+          <button onclick="showToast('VS Code bridge connected')" class="dock-icon p-2 rounded-lg text-zinc-400 hover:text-emerald-400 hover:bg-zinc-900 transition-colors" title="VS Code (V)">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+          </button>
+        </div>
+
+        <!-- 4. RIGHT MULTI-VIEW PANEL (Closed/Hidden by default; overlays on small screens when opened; all 3 tabs inline) -->
+        <aside id="right-panel" class="w-full sm:w-[380px] lg:w-[420px] xl:w-[460px] bg-[#0c0c0e] border-l border-zinc-900 flex-col shrink-0 overflow-hidden hidden z-30">
+          
+          <!-- Right Panel Top Tab Bar (All 3 tabs inline) -->
+          <div class="h-11 px-2.5 border-b border-zinc-900 flex items-center justify-between gap-1.5 shrink-0 bg-[#0d0d10]">
+            <div class="flex items-center gap-1 flex-nowrap shrink-0">
+              <button onclick="setRightTab('preview')" id="rtab-preview" class="rtab-btn px-2 py-1 rounded-md text-xs font-medium hover:text-zinc-200 transition-colors text-zinc-400 whitespace-nowrap shrink-0">Preview</button>
+              <button onclick="setRightTab('files')" id="rtab-files" class="rtab-btn px-2 py-1 rounded-md text-xs font-medium hover:text-zinc-200 transition-colors text-zinc-400 whitespace-nowrap shrink-0">Files</button>
+              <button onclick="setRightTab('browser')" id="rtab-browser" class="rtab-btn px-2 py-1 rounded-md text-xs font-medium hover:text-zinc-200 transition-colors text-zinc-400 whitespace-nowrap shrink-0">Browser</button>
+              <button onclick="setRightTab('views')" id="rtab-views" class="rtab-btn px-2 py-1 rounded-md text-xs font-medium transition-colors bg-zinc-800 text-white whitespace-nowrap shrink-0" title="Open a view">+</button>
+            </div>
+            <div class="flex items-center gap-1 text-zinc-500 shrink-0">
+              <button onclick="showToast('Expanded view')" class="p-1 hover:text-zinc-200" title="Expand">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg>
+              </button>
+              <button onclick="toggleRightPanel()" class="p-1 hover:text-zinc-200" title="Close panel">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M15 4v16"></path></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- RIGHT CONTENT 1: "OPEN A VIEW" LAUNCHER -->
+          <div id="rview-views" class="flex-1 p-4 overflow-y-auto space-y-5 min-h-0">
+            <div>
+              <h3 class="text-sm font-bold text-white">Open a view</h3>
+              <p class="text-xs text-zinc-500 mt-0.5">Views are project-wide: they stay open when you switch chats.</p>
+            </div>
+
+            <div>
+              <div class="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase mb-2">BUILT-IN</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button onclick="setRightTab('files')" class="text-left p-3 rounded-xl bg-[#121216] hover:bg-[#18181d] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                  <div class="flex items-center justify-between text-xs font-semibold text-zinc-100">
+                    <span>📁 Files</span>
+                    <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-400">F</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-500 mt-1.5 leading-snug">Browse the project's source folders</p>
+                </button>
+
+                <button onclick="setRightTab('browser')" class="text-left p-3 rounded-xl bg-[#121216] hover:bg-[#18181d] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                  <div class="flex items-center justify-between text-xs font-semibold text-zinc-100">
+                    <span>🌐 Browser</span>
+                    <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-400">B</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-500 mt-1.5 leading-snug">Browse the web in the panel</p>
+                </button>
+
+                <button onclick="setRightTab('preview')" class="text-left p-3 rounded-xl bg-[#121216] hover:bg-[#18181d] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                  <div class="flex items-center justify-between text-xs font-semibold text-zinc-100">
+                    <span>🖥 Preview</span>
+                    <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-400">P</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-500 mt-1.5 leading-snug">Preview the project's site</p>
+                </button>
+
+                <button onclick="showToast('Document Viewer ready')" class="text-left p-3 rounded-xl bg-[#121216] hover:bg-[#18181d] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                  <div class="flex items-center justify-between text-xs font-semibold text-zinc-100">
+                    <span>📖 Viewer</span>
+                    <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-400">V</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-500 mt-1.5 leading-snug">Read files and documents</p>
+                </button>
+
+                <button onclick="showToast('Integrated Terminal opened')" class="text-left p-3 rounded-xl bg-[#121216] hover:bg-[#18181d] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                  <div class="flex items-center justify-between text-xs font-semibold text-zinc-100">
+                    <span>&gt;_ Terminal</span>
+                    <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-400">T</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-500 mt-1.5 leading-snug">A terminal in the project</p>
+                </button>
+
+                <button onclick="showToast('Excalidraw Canvas opened')" class="text-left p-3 rounded-xl bg-[#121216] hover:bg-[#18181d] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                  <div class="flex items-center justify-between text-xs font-semibold text-zinc-100">
+                    <span>✏️ Canvas</span>
+                    <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-400">C</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-500 mt-1.5 leading-snug">Draw on an Excalidraw canvas</p>
+                </button>
+
+                <button onclick="showToast('Opening Project Vault in VS Code...')" class="text-left p-3 rounded-xl bg-[#121216] hover:bg-[#18181d] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                  <div class="flex items-center justify-between text-xs font-semibold text-zinc-100">
+                    <span>&lt;/&gt; VS Code</span>
+                    <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-400">V</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-500 mt-1.5 leading-snug">Open the project in VS Code</p>
+                </button>
+
+                <button onclick="showToast('Agent To-Do Checklist active')" class="text-left p-3 rounded-xl bg-[#121216] hover:bg-[#18181d] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                  <div class="flex items-center justify-between text-xs font-semibold text-zinc-100">
+                    <span>☑️ To-Do</span>
+                    <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-zinc-400">D</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-500 mt-1.5 leading-snug">Track the agent's plan and progress</p>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase mb-2">WEBSITES</div>
+              <button onclick="setRightTab('browser')" class="w-full sm:w-2/3 text-left p-3 rounded-xl bg-[#121216] hover:bg-[#18181d] border border-zinc-800/90 hover:border-emerald-500/40 transition-all">
+                <div class="text-xs font-semibold text-zinc-100">+ Add website view</div>
+                <p class="text-[11px] text-zinc-500 mt-1 leading-snug">Pin any website as a panel tab - it runs in its own sandbox.</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- RIGHT CONTENT 2: LIVE SERVER PREVIEW -->
+          <div id="rview-preview" class="flex-1 flex flex-col overflow-hidden hidden min-h-0">
+            <!-- Server Controls Header -->
+            <div class="p-2.5 border-b border-zinc-900 space-y-2 bg-[#0f0f12] shrink-0">
+              <select class="w-full bg-[#151519] border border-zinc-800 rounded-lg px-2.5 py-1 text-xs text-zinc-200 focus:outline-none">
+                <option>Project Vault</option>
+                <option>Goodstuff Designs</option>
+              </select>
+
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex-1 grid grid-cols-3 bg-[#151519] p-0.5 rounded-lg border border-zinc-800 text-[11px]">
+                  <button class="py-1 rounded text-zinc-400 hover:text-white">Page</button>
+                  <button class="py-1 rounded bg-zinc-800 text-white font-medium">Server</button>
+                  <button class="py-1 rounded text-zinc-400 hover:text-white">App</button>
+                </div>
+                <div class="flex items-center gap-1 text-zinc-400 shrink-0">
+                  <button onclick="setPreviewDevice('desktop')" class="p-1.5 rounded bg-zinc-800 text-white" title="Desktop">🖥</button>
+                  <button onclick="setPreviewDevice('mobile')" class="p-1.5 rounded hover:bg-zinc-800" title="Mobile">📱</button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <select class="flex-1 min-w-[120px] bg-[#151519] border border-zinc-800 rounded-lg px-2.5 py-1 text-xs font-mono text-zinc-300 focus:outline-none">
+                  <option>index.html</option>
+                  <option>githubshowcase.html</option>
+                </select>
+                <button id="server-toggle-btn" onclick="toggleLiveServer()" class="px-2.5 py-1 rounded-lg bg-emerald-950/90 border border-emerald-500/40 text-emerald-400 text-[11px] font-medium flex items-center gap-1 shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Stop
+                </button>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-medium flex items-center gap-1 shrink-0">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> Live
+                </span>
+              </div>
+            </div>
+
+            <!-- Simulated Live Site Viewport -->
+            <div id="preview-viewport" class="flex-1 bg-[#050506] p-5 overflow-y-auto transition-all mx-auto w-full min-h-0">
+              <div class="flex items-center justify-between pb-6 border-b border-zinc-900">
+                <div class="flex items-center gap-2 text-sm font-bold text-white">
+                  <span class="text-emerald-400">⇄</span>
+                  <span>The Project <span class="text-emerald-400">Vault</span></span>
+                </div>
+                <span class="px-3 py-1 rounded-lg border border-zinc-800 text-xs text-zinc-300">Menu</span>
+              </div>
+
+              <div class="pt-7">
+                <div class="text-[10px] font-mono tracking-widest text-zinc-500 uppercase mb-3">
+                  AN ARCHIVE OF BUILT WORK · BY GOODSTUFF DESIGNS
+                </div>
+                <h4 class="text-2xl sm:text-3xl font-extrabold text-white leading-tight tracking-tight">
+                  Nineteen websites, built one at a time, <span class="text-emerald-400">kept in one place.</span>
+                </h4>
+                <p class="mt-4 text-xs text-zinc-400 leading-relaxed">
+                  Every site in this vault was designed, written and shipped from scratch - studios, dashboards, calculators and deliberate experiments. Each entry is documented, classified and previewable. Nothing here is a mock-up.
+                </p>
+
+                <div class="mt-5 flex flex-wrap gap-4 text-xs font-medium text-emerald-400">
+                  <span class="cursor-pointer hover:underline">Browse the full index ↓</span>
+                  <span class="cursor-pointer hover:underline">View the gallery →</span>
+                </div>
+
+                <div class="mt-8 pt-5 border-t border-zinc-900 grid grid-cols-3 gap-3">
+                  <div>
+                    <div class="text-[9px] font-mono uppercase text-zinc-500">PROJECTS</div>
+                    <div class="text-lg font-bold text-white mt-0.5">18 <span class="text-[10px] font-normal text-zinc-500">plus parent</span></div>
+                  </div>
+                  <div>
+                    <div class="text-[9px] font-mono uppercase text-zinc-500">CATEGORIES</div>
+                    <div class="text-lg font-bold text-white mt-0.5">7</div>
+                  </div>
+                  <div>
+                    <div class="text-[9px] font-mono uppercase text-zinc-500">LIVE SITES</div>
+                    <div class="text-lg font-bold text-white mt-0.5">18 <span class="text-[10px] font-normal text-zinc-500">of 18</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT CONTENT 3: EMBEDDED BROWSER -->
+          <div id="rview-browser" class="flex-1 flex flex-col overflow-hidden hidden min-h-0">
+            <div class="p-2.5 border-b border-zinc-900 bg-[#0f0f12] flex items-center gap-1.5 shrink-0">
+              <button onclick="showToast('Back')" class="p-1 text-zinc-500 hover:text-zinc-200 shrink-0">←</button>
+              <button onclick="showToast('Forward')" class="p-1 text-zinc-500 hover:text-zinc-200 shrink-0">→</button>
+              <button onclick="showToast('Reloaded goodstuffdesigns.co.za')" class="p-1 text-zinc-400 hover:text-zinc-200 shrink-0">↻</button>
+              <input id="browser-url-input" type="text" value="https://goodstuffdesigns.co.za/" class="flex-1 min-w-0 bg-[#16161b] border border-zinc-800 rounded-lg px-2.5 py-1 text-xs font-mono text-zinc-200 focus:outline-none focus:border-emerald-500/60">
+              <button onclick="showToast('Navigated to ' + document.getElementById('browser-url-input').value)" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white shrink-0">Go</button>
+            </div>
+
+            <div class="flex-1 bg-[#050506] p-5 overflow-y-auto min-h-0">
+              <div class="flex items-center justify-between pb-6">
+                <div class="flex items-center gap-2 text-sm font-bold text-white">
+                  <span class="text-emerald-400">⇄</span>
+                  <span>Goodstuff Designs</span>
+                </div>
+                <span class="px-2.5 py-1 rounded border border-zinc-800 text-xs text-zinc-300">=</span>
+              </div>
+
+              <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-[10px] text-zinc-400 mb-5 max-w-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+                <span class="truncate">Managed IT · Websites · AI · Heidelberg, South Africa · working worldwide</span>
+              </div>
+
+              <h4 class="text-2xl sm:text-3xl font-extrabold text-white leading-[1.08] tracking-tight">
+                Technology that behaves.<br>
+                <span class="text-zinc-400">Websites that work.</span>
+              </h4>
+
+              <p class="mt-4 text-xs text-zinc-400 leading-relaxed">
+                Managed IT support, network administration, cybersecurity, web design, managed hosting, AI automation and digital marketing - from one team in Heidelberg, serving South Africa and clients internationally. Accountable end to end.
+              </p>
+
+              <div class="mt-3 text-[10px] text-zinc-500">
+                By <strong class="text-zinc-300">Goodstuff Designs</strong> · Heidelberg, Gauteng · Last updated 22 November 2026
+              </div>
+
+              <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                <button onclick="showToast('Support portal opened')" class="px-4 py-2 rounded-lg bg-white text-zinc-950 font-semibold text-xs">Get support</button>
+                <button onclick="showToast('Project planner opened')" class="px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-200 font-medium text-xs">Plan a project</button>
+              </div>
+
+              <div class="mt-7 p-3 rounded-xl bg-[#0e0e11] border border-zinc-800/80 flex items-center justify-between text-[11px] font-mono">
+                <span class="text-zinc-500 truncate">● ● ● &nbsp; goodstuff - status</span>
+                <span class="text-emerald-400 flex items-center gap-1.5 shrink-0 ml-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> LIVE</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT CONTENT 4: PROJECT FILE TREE -->
+          <div id="rview-files" class="flex-1 flex flex-col overflow-hidden hidden min-h-0">
+            <div class="p-3 border-b border-zinc-900 space-y-2 bg-[#0f0f12] shrink-0">
+              <select class="w-full bg-[#151519] border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none">
+                <option>Project Vault</option>
+              </select>
+              <div class="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#141418] border border-zinc-800/80 text-[11px] font-mono text-zinc-400">
+                <span class="truncate">C:\Users\Marketing\AppData\...</span>
+                <button onclick="showToast('Revealed folder in File Explorer')" class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-200 font-sans text-[10px] shrink-0">Reveal</button>
+              </div>
+              <input type="text" placeholder="Filter files..." class="w-full bg-[#151519] border border-zinc-800 rounded-lg px-2.5 py-1 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none">
+            </div>
+
+            <div class="flex-1 p-3 overflow-y-auto text-xs font-mono space-y-1 min-h-0">
+              <div class="text-[10px] font-sans font-semibold text-zinc-500 uppercase px-2 mb-2">102 FILES</div>
+              <div onclick="showToast('Opened assets/')" class="px-2 py-1.5 rounded hover:bg-zinc-900 text-zinc-300 cursor-pointer flex items-center gap-2">› 📁 assets</div>
+              <div onclick="showToast('Opened data/projects.json')" class="px-2 py-1.5 rounded hover:bg-zinc-900 text-zinc-300 cursor-pointer flex items-center gap-2">› 📁 data</div>
+              <div onclick="showToast('Opened docs/')" class="px-2 py-1.5 rounded hover:bg-zinc-900 text-zinc-300 cursor-pointer flex items-center gap-2">› 📁 docs</div>
+              <div onclick="showToast('Opened ProjectSetOne/')" class="px-2 py-1.5 rounded hover:bg-zinc-900 text-zinc-300 cursor-pointer flex items-center gap-2">› 📁 ProjectSetOne</div>
+              <div onclick="showToast('Opened ProjectSetTwo/')" class="px-2 py-1.5 rounded hover:bg-zinc-900 text-zinc-300 cursor-pointer flex items-center gap-2">› 📁 ProjectSetTwo</div>
+              <div onclick="showToast('Opened tools/')" class="px-2 py-1.5 rounded hover:bg-zinc-900 text-zinc-300 cursor-pointer flex items-center gap-2">› 📁 tools</div>
+              <div onclick="populatePrompt('Inspect githubshowcase.html and check responsive breakpoints.')" class="px-2 py-1.5 rounded hover:bg-zinc-900 text-orange-400 cursor-pointer flex items-center gap-2">&lt;&gt; githubshowcase.html</div>
+              <div onclick="setRightTab('preview')" class="px-2 py-1.5 rounded bg-zinc-900/90 text-orange-400 cursor-pointer flex items-center gap-2">&lt;&gt; index.html</div>
+              <div onclick="populatePrompt('Summarize README.md for Project Vault.')" class="px-2 py-1.5 rounded hover:bg-zinc-900 text-sky-400 cursor-pointer flex items-center gap-2">M↓ README.md</div>
+            </div>
+          </div>
+
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- Non-blocking Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="px-4 py-2.5 rounded-xl bg-[#16161b] border border-emerald-500/40 text-xs font-medium text-zinc-100 shadow-xl flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Action triggered</span>
+    </div>
+  </div>
+
+  <script>
+    // Responsive breakpoint threshold (lg = 1024px)
+    const DESKTOP_BREAKPOINT = 1024;
+    let sidebarCollapsed = window.innerWidth < DESKTOP_BREAKPOINT;
+    let rightPanelOpen = false;
+    let reasoningOn = false;
+    let webSearchOn = false;
+    let liveServerRunning = true;
+
+    // Toast helper
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2600);
+    }
+
+    function isSmallScreen() {
+      return window.innerWidth < DESKTOP_BREAKPOINT;
+    }
+
+    // Collapsible Left Sidebar State Handler
+    function setSidebarCollapsed(collapsed) {
+      sidebarCollapsed = collapsed;
+      const sidebar = document.getElementById('left-sidebar');
+      const expanded = document.getElementById('sidebar-expanded');
+      const slim = document.getElementById('sidebar-collapsed');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const small = isSmallScreen();
+
+      if (collapsed) {
+        backdrop.classList.add('hidden');
+        if (small) {
+          // On small screens, hide sidebar completely so only Center Workspace Pane shows
+          sidebar.classList.add('hidden');
+          sidebar.classList.remove('flex', 'fixed', 'inset-y-0', 'left-0', 'w-64', 'w-14');
+        } else {
+          // On desktop, collapse to slim icon rail
+          sidebar.classList.remove('hidden', 'w-64', 'fixed', 'inset-y-0', 'left-0');
+          sidebar.classList.add('flex', 'w-14');
+          expanded.classList.add('hidden');
+          expanded.classList.remove('flex');
+          slim.classList.remove('hidden');
+          slim.classList.add('flex');
+        }
+      } else {
+        if (small) {
+          // On small screens, open sidebar as an overlay drawer over the center pane
+          sidebar.classList.remove('hidden', 'w-14');
+          sidebar.classList.add('flex', 'fixed', 'inset-y-0', 'left-0', 'w-64');
+          expanded.classList.remove('hidden');
+          expanded.classList.add('flex');
+          slim.classList.add('hidden');
+          slim.classList.remove('flex');
+          backdrop.classList.remove('hidden');
+        } else {
+          // On desktop, expand inline to full 256px width
+          sidebar.classList.remove('hidden', 'w-14', 'fixed', 'inset-y-0', 'left-0');
+          sidebar.classList.add('flex', 'w-64');
+          expanded.classList.remove('hidden');
+          expanded.classList.add('flex');
+          slim.classList.add('hidden');
+          slim.classList.remove('flex');
+          backdrop.classList.add('hidden');
+        }
+      }
+    }
+
+    function toggleSidebar() {
+      setSidebarCollapsed(!sidebarCollapsed);
+    }
+
+    function autoCloseMobileSidebar() {
+      if (isSmallScreen()) {
+        setSidebarCollapsed(true);
+      }
+    }
+
+    function setRightPanelVisible(visible) {
+      rightPanelOpen = visible;
+      const rightPanel = document.getElementById('right-panel');
+      const dock = document.getElementById('vertical-tool-dock');
+      const small = isSmallScreen();
+
+      if (visible) {
+        rightPanel.classList.remove('hidden');
+        rightPanel.classList.add('flex');
+        if (small) {
+          // Overlay cleanly on small screens
+          rightPanel.classList.add('fixed', 'inset-y-0', 'right-0');
+          dock.classList.add('hidden');
+          dock.classList.remove('flex');
+        } else {
+          rightPanel.classList.remove('fixed', 'inset-y-0', 'right-0');
+          dock.classList.remove('hidden');
+          dock.classList.add('flex');
+        }
+      } else {
+        rightPanel.classList.add('hidden');
+        rightPanel.classList.remove('flex', 'fixed', 'inset-y-0', 'right-0');
+        dock.classList.add('hidden');
+        dock.classList.remove('flex');
+      }
+    }
+
+    function toggleRightPanel() {
+      setRightPanelVisible(!rightPanelOpen);
+    }
+
+    function switchCenterMode(mode) {
+      const chatView = document.getElementById('center-chat-view');
+      const dashView = document.getElementById('center-dashboard-view');
+      const title = document.getElementById('center-header-title');
+      const navChat = document.getElementById('nav-new-chat');
+      const navProj = document.getElementById('nav-projects');
+
+      if (mode === 'dashboard') {
+        chatView.classList.add('hidden');
+        dashView.classList.remove('hidden');
+        title.textContent = 'Project dashboard';
+        navProj.classList.add('text-emerald-400', 'bg-emerald-500/10');
+        navChat.classList.remove('text-emerald-400', 'bg-emerald-500/10');
+        navChat.classList.add('text-zinc-400');
+      } else {
+        dashView.classList.add('hidden');
+        chatView.classList.remove('hidden');
+        title.textContent = 'New chat';
+        navChat.classList.add('text-emerald-400', 'bg-emerald-500/10');
+        navChat.classList.remove('text-zinc-400');
+        navProj.classList.remove('text-emerald-400', 'bg-emerald-500/10');
+      }
+    }
+
+    function setRightTab(tab) {
+      setRightPanelVisible(true);
+      ['views', 'preview', 'browser', 'files'].forEach(t => {
+        document.getElementById('rview-' + t).classList.add('hidden');
+        const btn = document.getElementById('rtab-' + t);
+        if (btn) {
+          btn.classList.remove('bg-zinc-800', 'text-white');
+          btn.classList.add('text-zinc-400');
+        }
+        const dock = document.getElementById('dock-' + t);
+        if (dock) {
+          dock.classList.remove('text-emerald-400', 'bg-emerald-500/10');
+          dock.classList.add('text-zinc-400');
+        }
+      });
+
+      document.getElementById('rview-' + tab).classList.remove('hidden');
+      const activeTabBtn = document.getElementById('rtab-' + tab);
+      if (activeTabBtn) {
+        activeTabBtn.classList.add('bg-zinc-800', 'text-white');
+        activeTabBtn.classList.remove('text-zinc-400');
+      }
+      const activeDock = document.getElementById('dock-' + tab);
+      if (activeDock) {
+        activeDock.classList.add('text-emerald-400', 'bg-emerald-500/10');
+        activeDock.classList.remove('text-zinc-400');
+      }
+    }
+
+    // Chat Interactive Logic
+    function populatePrompt(text) {
+      switchCenterMode('chat');
+      const input = document.getElementById('prompt-input');
+      input.value = text;
+      input.focus();
+    }
+
+    function handlePromptKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('prompt-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      switchCenterMode('chat');
+      document.getElementById('chat-empty-state').classList.add('hidden');
+      const container = document.getElementById('chat-messages-container');
+      container.classList.remove('hidden');
+      document.getElementById('clear-chat-btn').classList.remove('hidden');
+
+      const model = document.getElementById('model-select').value;
+
+      const userDiv = document.createElement('div');
+      userDiv.className = 'flex justify-end';
+      userDiv.innerHTML = `
+        <div class="max-w-[85%] rounded-2xl bg-[#18181d] border border-zinc-800 px-4 py-2.5 text-xs sm:text-sm text-zinc-100">
+          ${escapeHtml(text)}
+        </div>
+      `;
+      container.appendChild(userDiv);
+      input.value = '';
+      container.scrollTop = container.scrollHeight;
+
+      setTimeout(() => {
+        const aiDiv = document.createElement('div');
+        aiDiv.className = 'flex items-start gap-3';
+        aiDiv.innerHTML = `
+          <div class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xs font-bold shrink-0 mt-0.5">⇄</div>
+          <div class="flex-1 space-y-2 text-xs sm:text-sm text-zinc-300 leading-relaxed">
+            <div class="flex items-center gap-2 text-[11px] font-mono text-zinc-500">
+              <span class="text-emerald-400 font-semibold">${model}</span>
+              <span>· via Pi runtime</span>
+            </div>
+            <p>I checked <code class="px-1.5 py-0.5 rounded bg-zinc-900 text-emerald-400 font-mono text-xs">Project Vault</code> (102 files indexed) and applied your project memory rules. Everything is ready when you open the preview panel.</p>
+          </div>
+        `;
+        container.appendChild(aiDiv);
+        container.scrollTop = container.scrollHeight;
+      }, 420);
+    }
+
+    function loadSampleThread(threadTitle) {
+      switchCenterMode('chat');
+      document.getElementById('center-header-title').textContent = threadTitle;
+      document.getElementById('chat-empty-state').classList.add('hidden');
+      const container = document.getElementById('chat-messages-container');
+      container.classList.remove('hidden');
+      document.getElementById('clear-chat-btn').classList.remove('hidden');
+
+      container.innerHTML = `
+        <div class="flex justify-end">
+          <div class="max-w-[85%] rounded-2xl bg-[#18181d] border border-zinc-800 px-4 py-2.5 text-xs sm:text-sm text-zinc-100">
+            Continue work on: <strong>${escapeHtml(threadTitle)}</strong>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <div class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xs font-bold shrink-0 mt-0.5">⇄</div>
+          <div class="flex-1 space-y-2 text-xs sm:text-sm text-zinc-300 leading-relaxed">
+            <div class="text-[11px] font-mono text-emerald-400">GLM-5.3-Flash · Restored thread context</div>
+            <p>Loaded context for <strong>${escapeHtml(threadTitle)}</strong>. Local files and preview server are synced and ready for your next instruction.</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function resetChat() {
+      switchCenterMode('chat');
+      document.getElementById('center-header-title').textContent = 'New chat';
+      document.getElementById('chat-messages-container').innerHTML = '';
+      document.getElementById('chat-messages-container').classList.add('hidden');
+      document.getElementById('chat-empty-state').classList.remove('hidden');
+      document.getElementById('clear-chat-btn').classList.add('hidden');
+      setRightPanelVisible(false);
+      setSidebarCollapsed(isSmallScreen());
+    }
+
+    function toggleReasoning() {
+      reasoningOn = !reasoningOn;
+      document.getElementById('reasoning-label').textContent = reasoningOn ? 'High' : 'Off';
+      showToast('Extended reasoning: ' + (reasoningOn ? 'High' : 'Off'));
+    }
+
+    function toggleWebSearch() {
+      webSearchOn = !webSearchOn;
+      const btn = document.getElementById('web-toggle');
+      if (webSearchOn) {
+        btn.classList.remove('bg-[#1b1b20]', 'text-zinc-400');
+        btn.classList.add('bg-emerald-500/20', 'text-emerald-400', 'border-emerald-500/40');
+        showToast('Web grounding enabled');
+      } else {
+        btn.classList.add('bg-[#1b1b20]', 'text-zinc-400');
+        btn.classList.remove('bg-emerald-500/20', 'text-emerald-400', 'border-emerald-500/40');
+        showToast('Web grounding disabled');
+      }
+    }
+
+    function addProjectMemory() {
+      const input = document.getElementById('new-memory-input');
+      const val = input.value.trim();
+      if (!val) return;
+      const list = document.getElementById('memory-list');
+      const item = document.createElement('div');
+      item.className = 'p-3 rounded-xl bg-[#111114] border border-emerald-500/30 text-xs text-zinc-200 leading-relaxed';
+      item.innerHTML = `${escapeHtml(val)}<div class="text-[10px] text-emerald-400 mt-1.5">saved just now</div>`;
+      list.prepend(item);
+      input.value = '';
+      const countEl = document.getElementById('memory-count');
+      countEl.textContent = parseInt(countEl.textContent, 10) + 1;
+      showToast('Saved to Project Vault memory');
+    }
+
+    function filterChats(query) {
+      const q = query.toLowerCase();
+      document.querySelectorAll('.chat-item').forEach(el => {
+        el.style.display = el.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+      });
+    }
+
+    function filterByProject(projectName) {
+      document.getElementById('composer-project-name').textContent = projectName;
+      showToast('Switched workspace context to ' + projectName);
+    }
+
+    function setPreviewDevice(device) {
+      const vp = document.getElementById('preview-viewport');
+      if (device === 'mobile') {
+        vp.classList.add('max-w-[320px]', 'border-x', 'border-zinc-800');
+        showToast('Preview viewport: Mobile (320px)');
+      } else {
+        vp.classList.remove('max-w-[320px]', 'border-x', 'border-zinc-800');
+        showToast('Preview viewport: Desktop');
+      }
+    }
+
+    function toggleLiveServer() {
+      liveServerRunning = !liveServerRunning;
+      const btn = document.getElementById('server-toggle-btn');
+      if (liveServerRunning) {
+        btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Stop';
+        showToast('Local preview server started');
+      } else {
+        btn.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span> Start';
+        showToast('Local preview server stopped');
+      }
+    }
+
+    function toggleFullscreenMock() {
+      const win = document.getElementById('app-window');
+      win.classList.toggle('sm:h-[820px]');
+      win.classList.toggle('sm:h-[94vh]');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // Automatically collapse both sidebars on small screens and sync on resize
+    let lastIsSmall = isSmallScreen();
+    window.addEventListener('resize', () => {
+      const nowSmall = isSmallScreen();
+      if (nowSmall !== lastIsSmall) {
+        lastIsSmall = nowSmall;
+        if (nowSmall) {
+          setSidebarCollapsed(true);
+          setRightPanelVisible(false);
+        } else {
+          setSidebarCollapsed(false);
+          setRightPanelVisible(rightPanelOpen);
+        }
+      }
+    });
+
+    // Initialize responsive layout: open sidebar on desktop, both collapsed on small screens
+    setSidebarCollapsed(isSmallScreen());
+    setRightPanelVisible(false);
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="none">
+  <!--
+    Minimalist Developer Tool Icon Mark (24x24 grid)
+    Black parts made white for dark background.
+  -->
+
+  <!-- 1. THE PROJECT LOOP -->
+  <path
+    fill-rule="evenodd"
+    clip-rule="evenodd"
+    d="M4 5C4 3.89543 4.89543 3 6 3H10.5L12.5 5H13V8H11.2L9.2 6H7V18H17V12H20V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V5Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- 2. THE PLUGGABLE CODING AGENT -->
+  <g fill="#10B981">
+    <rect x="15" y="3" width="6" height="6" rx="1.5" />
+
+    <rect x="12.5" y="5.5" width="3" height="2" rx="0.5" />
+    <rect x="17.5" y="8.5" width="2" height="3" rx="0.5" />
+  </g>
+
+  <!-- 3. INNER WORKSPACE CORE -->
+  <rect x="9.5" y="10" width="2" height="4.5" rx="1" fill="#FFFFFF" />
+  <rect x="13" y="10" width="2" height="4.5" rx="1" fill="#FFFFFF" />
+</svg>
